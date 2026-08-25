@@ -2,6 +2,7 @@ node_modules
 dist
 .pnpm-store
 .wrangler
+.vercel
 .DS_Store
 *.local
 *.zip
