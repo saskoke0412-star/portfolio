@@ -2,11 +2,13 @@ import { forwardRef, useCallback, useEffect, useRef, useState } from 'react'
 import HTMLFlipBook from 'react-pageflip'
 
 const getBookSize = () => {
-  const mobile = window.innerWidth <= 700
-  const availableHeight = Math.min(877, Math.max(396, window.innerHeight - 190))
+  const mobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 700
+  const landscapePhone = mobile && window.innerWidth > window.innerHeight
+  const reservedHeight = landscapePhone ? 110 : 190
+  const availableHeight = Math.min(877, Math.max(220, window.innerHeight - reservedHeight))
   const widthFromHeight = Math.round(availableHeight / 1.4142)
   const availableWidth = mobile
-    ? window.innerWidth - 24
+    ? (window.innerWidth - 24) / 2
     : (window.innerWidth - 80) / 2
   const width = Math.round(Math.min(620, widthFromHeight, availableWidth))
   return { width, height: Math.round(width * 1.4142), mobile }
@@ -18,6 +20,7 @@ const Icon = ({ name, size = 18 }) => {
     next: <path d="m9 18 6-6-6-6" />,
     expand: <><path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M16 3h3a2 2 0 0 1 2 2v3" /><path d="M8 21H5a2 2 0 0 1-2-2v-3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" /></>,
     shrink: <><path d="M8 3v3a2 2 0 0 1-2 2H3" /><path d="M16 3v3a2 2 0 0 0 2 2h3" /><path d="M8 21v-3a2 2 0 0 0-2-2H3" /><path d="M16 21v-3a2 2 0 0 1 2-2h3" /></>,
+    rotate: <><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /><rect x="7" y="8" width="8" height="12" rx="1" /></>,
   }
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 }
@@ -46,6 +49,7 @@ function App() {
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [error, setError] = useState('')
   const [bookSize, setBookSize] = useState(getBookSize)
+  const [showRotateHelp, setShowRotateHelp] = useState(false)
 
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}pages/pages.json`)
@@ -91,11 +95,19 @@ function App() {
     }
   }, [])
 
+  const requestLandscape = useCallback(async () => {
+    try {
+      if (!document.fullscreenElement) await stageRef.current?.requestFullscreen()
+      if (!screen.orientation?.lock) throw new Error('orientation-lock-unsupported')
+      await screen.orientation.lock('landscape')
+    } catch {
+      setShowRotateHelp(true)
+    }
+  }, [])
+
   const onFlip = useCallback((event) => setCurrentPage(event.data), [])
   const displayFrom = currentPage + 1
-  const displayTo = bookSize.mobile
-    ? displayFrom
-    : Math.min(currentPage + (currentPage === 0 ? 1 : 2), pages.length)
+  const displayTo = Math.min(currentPage + (currentPage === 0 ? 1 : 2), pages.length)
   const progress = pages.length > 1 ? (currentPage / (pages.length - 1)) * 100 : 0
 
   return (
@@ -130,7 +142,7 @@ function App() {
               useMouseEvents
               swipeDistance={18}
               clickEventForward
-              usePortrait={bookSize.mobile}
+              usePortrait={false}
               flippingTime={850}
               drawShadow
               autoSize
@@ -165,6 +177,23 @@ function App() {
           <Icon name="next" />
         </button>
       </footer>
+
+      {bookSize.mobile && window.innerHeight > window.innerWidth && (
+        <button className="rotate-button" type="button" onClick={requestLandscape}>
+          <Icon name="rotate" size={16} />
+          <span>建议横屏</span>
+        </button>
+      )}
+
+      {showRotateHelp && (
+        <div className="rotate-help" role="dialog" aria-modal="true" aria-label="横屏观看提示">
+          <div className="rotate-help__card">
+            <Icon name="rotate" size={26} />
+            <p>请关闭手机的竖屏锁定，然后将设备旋转至横屏观看双页作品集。</p>
+            <button type="button" onClick={() => setShowRotateHelp(false)}>知道了</button>
+          </div>
+        </div>
+      )}
 
       <div className="progress" aria-hidden="true"><span style={{ width: `${progress}%` }} /></div>
       <p className="hint">拖动页角翻阅 <span>·</span> 触摸滑动 <span>·</span> ← → 键切换</p>

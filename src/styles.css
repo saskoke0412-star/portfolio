@@ -134,6 +134,48 @@ button { font: inherit; }
 .hint { margin: 8px 0 max(12px, env(safe-area-inset-bottom)); color: #5f5e59; text-align: center; font-size: 9px; letter-spacing: .13em; }
 .hint span { margin: 0 5px; color: #3f3e3a; }
 
+.rotate-button {
+  position: absolute;
+  z-index: 40;
+  top: max(72px, calc(env(safe-area-inset-top) + 58px));
+  right: 16px;
+  display: none;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid rgba(179, 154, 106, .52);
+  border-radius: 18px;
+  color: #d7c69f;
+  background: rgba(18, 18, 16, .86);
+  backdrop-filter: blur(10px);
+  font-size: 9px;
+  letter-spacing: .12em;
+  cursor: pointer;
+}
+.rotate-help {
+  position: absolute;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(7, 7, 6, .72);
+  backdrop-filter: blur(8px);
+}
+.rotate-help__card {
+  width: min(310px, 100%);
+  padding: 28px 24px 22px;
+  border: 1px solid rgba(255,255,255,.14);
+  color: #d9d7d0;
+  background: #171714;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,.45);
+}
+.rotate-help__card > svg { color: #b39a6a; }
+.rotate-help__card p { margin: 16px 0 20px; font-size: 12px; line-height: 1.8; letter-spacing: .04em; }
+.rotate-help__card button { padding: 8px 20px; border: 1px solid rgba(255,255,255,.18); color: #d9d7d0; background: transparent; cursor: pointer; font-size: 10px; letter-spacing: .12em; }
+
 .portfolio:fullscreen { background: #0c0c0b; }
 
 @media (max-width: 700px) {
@@ -147,6 +189,15 @@ button { font: inherit; }
   .viewer { padding: 8px 12px 4px; }
   .controls { padding-top: 4px; }
   .hint { font-size: 8px; }
+  .rotate-button { display: inline-flex; }
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  .rotate-button { display: inline-flex; }
+}
+
+@media (orientation: landscape) {
+  .rotate-button { display: none; }
 }
 
 @media (max-height: 650px) {
