@@ -3,6 +3,7 @@ dist
 .pnpm-store
 .wrangler
 .vercel
+.netlify
 .DS_Store
 *.local
 .env*
