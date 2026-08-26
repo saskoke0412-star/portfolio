@@ -67,7 +67,9 @@ button { font: inherit; }
 .fullscreen-button { height: 36px; padding: 0 13px; gap: 8px; font-size: 10px; letter-spacing: .1em; }
 
 .viewer { min-height: 0; display: grid; place-items: center; padding: 12px clamp(16px, 4vw, 72px) 52px; }
-.book-stage { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; perspective: 2400px; }
+.book-stage { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; overflow: hidden; perspective: 2400px; scrollbar-width: none; overscroll-behavior: contain; }
+.book-stage::-webkit-scrollbar { display: none; }
+.book-stage--zoomed { place-items: start; overflow: auto; }
 .book-stage::after {
   content: "";
   position: absolute;
@@ -83,7 +85,14 @@ button { font: inherit; }
 }
 
 .flip-book { filter: drop-shadow(0 16px 18px rgba(0,0,0,.36)); }
-.stf__parent { margin: auto; }
+.stf__parent {
+  margin: auto;
+  -ms-touch-action: pan-y pinch-zoom !important;
+  touch-action: pan-y pinch-zoom !important;
+}
+.stf__block, .stf__item, .page, .page__paper, .page__image {
+  touch-action: pan-y pinch-zoom;
+}
 .stf__block { transform-style: preserve-3d; }
 
 .page { background: #e7e4dc; overflow: hidden; }
@@ -129,6 +138,12 @@ button { font: inherit; }
 .pagination__current { color: #e2e0d9; font-size: 15px; letter-spacing: .08em; }
 .pagination__divider { width: 25px; height: 1px; background: #4e4d48; }
 .pagination__total { color: #6f6e68; font-size: 11px; }
+.zoom-controls { display: inline-flex; align-items: center; overflow: hidden; height: 30px; border: 1px solid rgba(255,255,255,.14); border-radius: 16px; background: rgba(255,255,255,.025); }
+.zoom-controls button { display: grid; place-items: center; min-width: 28px; height: 100%; padding: 0 7px; border: 0; color: #c9c8c3; background: transparent; cursor: pointer; font-size: 14px; line-height: 1; }
+.zoom-controls button:hover:not(:disabled) { color: #fff; background: rgba(255,255,255,.06); }
+.zoom-controls button:focus-visible { position: relative; z-index: 1; outline: 1px solid #b39a6a; outline-offset: -2px; }
+.zoom-controls button:disabled { opacity: .25; cursor: default; }
+.zoom-controls .zoom-controls__value { min-width: 43px; border-inline: 1px solid rgba(255,255,255,.1); color: #8f8e88; font-size: 9px; font-variant-numeric: tabular-nums; }
 .progress { width: min(300px, 40vw); height: 1px; margin: 1px auto 0; background: rgba(255,255,255,.08); }
 .progress span { display: block; height: 100%; background: #9e895e; transition: width .45s ease; }
 .hint { margin: 8px 0 max(12px, env(safe-area-inset-bottom)); color: #5f5e59; text-align: center; font-size: 9px; letter-spacing: .13em; }
@@ -198,7 +213,7 @@ button { font: inherit; }
 
 @media (pointer: coarse) and (orientation: landscape) {
   .portfolio {
-    grid-template-columns: clamp(150px, 24vw, 280px) minmax(0, 1fr);
+    grid-template-columns: clamp(180px, 24vw, 280px) minmax(0, 1fr);
     grid-template-rows: auto 1fr auto auto;
     min-height: 0;
   }
@@ -223,20 +238,24 @@ button { font: inherit; }
     grid-row: 1 / -1;
     padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) 8px;
   }
-  .book-stage { align-items: center; justify-items: center; }
+  .book-stage { place-items: center; }
+  .book-stage--zoomed { place-items: start; }
   .controls {
     grid-column: 1;
     grid-row: 3;
     display: grid;
-    grid-template-columns: 32px 32px;
+    grid-template-columns: 32px 32px auto;
     justify-content: start;
     gap: 7px 10px;
     padding: 8px 8px 7px max(16px, env(safe-area-inset-left));
   }
   .nav-button { width: 32px; height: 32px; flex: 0 0 32px; }
-  .controls > .nav-button:first-child { grid-column: 1; grid-row: 2; }
-  .controls > .nav-button:last-child { grid-column: 2; grid-row: 2; }
+  .nav-button--previous { grid-column: 1; grid-row: 2; }
+  .nav-button--next { grid-column: 2; grid-row: 2; }
   .pagination { grid-column: 1 / -1; grid-row: 1; justify-content: flex-start; min-width: 0; gap: 7px; }
+  .zoom-controls { grid-column: 3; grid-row: 2; height: 32px; }
+  .zoom-controls button { min-width: 25px; padding-inline: 5px; }
+  .zoom-controls .zoom-controls__value { display: none; }
   .pagination__current { font-size: clamp(12px, 1.7vw, 15px); }
   .pagination__divider { width: clamp(10px, 2vw, 22px); }
   .progress {

@@ -1,13 +1,17 @@
 import { forwardRef, useCallback, useEffect, useRef, useState } from 'react'
 import HTMLFlipBook from 'react-pageflip'
 
+const MIN_ZOOM = 1
+const MAX_ZOOM = 2.5
+const ZOOM_STEP = 0.25
+
 const getBookSize = () => {
   const mobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 700
   const landscapePhone = mobile && window.innerWidth > window.innerHeight
   const viewportHeight = window.visualViewport && window.visualViewport.scale <= 1.01
     ? window.visualViewport.height
     : window.innerHeight
-  const sidebarWidth = Math.min(280, Math.max(150, window.innerWidth * 0.24))
+  const sidebarWidth = Math.min(280, Math.max(180, window.innerWidth * 0.24))
   const reservedHeight = landscapePhone ? 12 : 190
   const availableHeight = Math.min(landscapePhone ? 1200 : 877, Math.max(220, viewportHeight - reservedHeight))
   const widthFromHeight = Math.round(availableHeight / 1.4142)
@@ -56,6 +60,7 @@ function App() {
   const [error, setError] = useState('')
   const [bookSize, setBookSize] = useState(getBookSize)
   const [showRotateHelp, setShowRotateHelp] = useState(false)
+  const [zoom, setZoom] = useState(MIN_ZOOM)
 
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}pages/pages.json`)
@@ -86,15 +91,25 @@ function App() {
     const stage = stageRef.current
     if (!stage) return undefined
 
+    let pinching = false
+
     const keepPinchForBrowser = (event) => {
-      if (event.touches?.length > 1) event.stopPropagation()
+      if (event.touches?.length > 1) pinching = true
+      if (!pinching) return
+
+      event.stopPropagation()
+      if (event.type === 'touchend' && event.touches.length === 0) pinching = false
     }
 
     stage.addEventListener('touchstart', keepPinchForBrowser, { capture: true, passive: true })
     stage.addEventListener('touchmove', keepPinchForBrowser, { capture: true, passive: true })
+    stage.addEventListener('touchend', keepPinchForBrowser, { capture: true, passive: true })
+    stage.addEventListener('touchcancel', keepPinchForBrowser, { capture: true, passive: true })
     return () => {
       stage.removeEventListener('touchstart', keepPinchForBrowser, true)
       stage.removeEventListener('touchmove', keepPinchForBrowser, true)
+      stage.removeEventListener('touchend', keepPinchForBrowser, true)
+      stage.removeEventListener('touchcancel', keepPinchForBrowser, true)
     }
   }, [])
 
@@ -128,6 +143,9 @@ function App() {
   }, [])
 
   const onFlip = useCallback((event) => setCurrentPage(event.data), [])
+  const changeZoom = useCallback((amount) => {
+    setZoom((current) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, current + amount)))
+  }, [])
   const displayFrom = currentPage + 1
   const displayTo = Math.min(currentPage + (currentPage === 0 ? 1 : 2), pages.length)
   const progress = pages.length > 1 ? (currentPage / (pages.length - 1)) * 100 : 0
@@ -149,7 +167,7 @@ function App() {
       </header>
 
       <section className="viewer" aria-label="建筑作品集翻页阅读器">
-        <div className="book-stage">
+        <div className={`book-stage${zoom > MIN_ZOOM ? ' book-stage--zoomed' : ''}`}>
           {pages.length > 0 ? (
             <HTMLFlipBook
               key={`${bookSize.width}-${bookSize.height}-${bookSize.mobile}-${bookSize.landscapePhone}`}
@@ -171,6 +189,7 @@ function App() {
               showPageCorners={false}
               disableFlipByClick={false}
               className="flip-book"
+              style={zoom > MIN_ZOOM ? { zoom } : undefined}
               onFlip={onFlip}
             >
               {pages.map((page, index) => (
@@ -187,7 +206,7 @@ function App() {
       </section>
 
       <footer className="controls">
-        <button className="nav-button" type="button" onClick={() => bookRef.current?.pageFlip()?.flipPrev()} disabled={currentPage === 0} aria-label="上一页">
+        <button className="nav-button nav-button--previous" type="button" onClick={() => bookRef.current?.pageFlip()?.flipPrev()} disabled={currentPage === 0} aria-label="上一页">
           <Icon name="previous" />
         </button>
         <div className="pagination" aria-live="polite">
@@ -195,9 +214,14 @@ function App() {
           <span className="pagination__divider" />
           <span className="pagination__total">{String(pages.length).padStart(2, '0')}</span>
         </div>
-        <button className="nav-button" type="button" onClick={() => bookRef.current?.pageFlip()?.flipNext()} disabled={!pages.length || currentPage >= pages.length - 1} aria-label="下一页">
+        <button className="nav-button nav-button--next" type="button" onClick={() => bookRef.current?.pageFlip()?.flipNext()} disabled={!pages.length || currentPage >= pages.length - 1} aria-label="下一页">
           <Icon name="next" />
         </button>
+        <div className="zoom-controls" aria-label="作品集缩放控件">
+          <button type="button" onClick={() => changeZoom(-ZOOM_STEP)} disabled={zoom <= MIN_ZOOM} aria-label="缩小作品集">−</button>
+          <button className="zoom-controls__value" type="button" onClick={() => setZoom(MIN_ZOOM)} aria-label="恢复作品集原始大小" title="恢复 100%">{Math.round(zoom * 100)}%</button>
+          <button type="button" onClick={() => changeZoom(ZOOM_STEP)} disabled={zoom >= MAX_ZOOM} aria-label="放大作品集">＋</button>
+        </div>
       </footer>
 
       {bookSize.mobile && window.innerHeight > window.innerWidth && (
