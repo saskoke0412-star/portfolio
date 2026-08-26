@@ -4,14 +4,20 @@ import HTMLFlipBook from 'react-pageflip'
 const getBookSize = () => {
   const mobile = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 700
   const landscapePhone = mobile && window.innerWidth > window.innerHeight
-  const reservedHeight = landscapePhone ? 110 : 190
-  const availableHeight = Math.min(877, Math.max(220, window.innerHeight - reservedHeight))
+  const viewportHeight = window.visualViewport && window.visualViewport.scale <= 1.01
+    ? window.visualViewport.height
+    : window.innerHeight
+  const sidebarWidth = Math.min(280, Math.max(150, window.innerWidth * 0.24))
+  const reservedHeight = landscapePhone ? 12 : 190
+  const availableHeight = Math.min(landscapePhone ? 1200 : 877, Math.max(220, viewportHeight - reservedHeight))
   const widthFromHeight = Math.round(availableHeight / 1.4142)
-  const availableWidth = mobile
-    ? (window.innerWidth - 24) / 2
+  const availableWidth = landscapePhone
+    ? (window.innerWidth - sidebarWidth - 28) / 2
+    : mobile
+      ? (window.innerWidth - 24) / 2
     : (window.innerWidth - 80) / 2
-  const width = Math.round(Math.min(620, widthFromHeight, availableWidth))
-  return { width, height: Math.round(width * 1.4142), mobile }
+  const width = Math.round(Math.min(landscapePhone ? 900 : 620, widthFromHeight, availableWidth))
+  return { width, height: Math.round(width * 1.4142), mobile, landscapePhone }
 }
 
 const Icon = ({ name, size = 18 }) => {
@@ -77,6 +83,22 @@ function App() {
   }, [])
 
   useEffect(() => {
+    const stage = stageRef.current
+    if (!stage) return undefined
+
+    const keepPinchForBrowser = (event) => {
+      if (event.touches?.length > 1) event.stopPropagation()
+    }
+
+    stage.addEventListener('touchstart', keepPinchForBrowser, { capture: true, passive: true })
+    stage.addEventListener('touchmove', keepPinchForBrowser, { capture: true, passive: true })
+    return () => {
+      stage.removeEventListener('touchstart', keepPinchForBrowser, true)
+      stage.removeEventListener('touchmove', keepPinchForBrowser, true)
+    }
+  }, [])
+
+  useEffect(() => {
     const onKeyDown = (event) => {
       if (event.key === 'ArrowLeft') bookRef.current?.pageFlip()?.flipPrev()
       if (event.key === 'ArrowRight') bookRef.current?.pageFlip()?.flipNext()
@@ -130,7 +152,7 @@ function App() {
         <div className="book-stage">
           {pages.length > 0 ? (
             <HTMLFlipBook
-              key={`${bookSize.width}-${bookSize.height}-${bookSize.mobile}`}
+              key={`${bookSize.width}-${bookSize.height}-${bookSize.mobile}-${bookSize.landscapePhone}`}
               ref={bookRef}
               width={bookSize.width}
               height={bookSize.height}
